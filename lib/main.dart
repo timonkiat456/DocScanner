@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mlkit_document_scanner/google_mlkit_document_scanner.dart';
 import 'package:path_provider/path_provider.dart';
@@ -360,26 +359,6 @@ class _DocPageState extends State<DocPage> {
     }
   }
 
-  Future<void> savePdf() async {
-    setState(() => busy = true);
-    try {
-      final f = await Store.buildPdf(doc);
-      final bytes = await f.readAsBytes();
-      final saved = await FilePicker.platform.saveFile(
-        dialogTitle: 'Save PDF',
-        fileName: '${doc.name}.pdf',
-        type: FileType.custom,
-        allowedExtensions: ['pdf'],
-        bytes: bytes,
-      );
-      if (saved != null) msg('PDF saved');
-    } catch (e) {
-      msg('Could not save: $e');
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
   Future<void> removePage(int i) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -487,18 +466,10 @@ class _DocPageState extends State<DocPage> {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: (busy || empty) ? null : savePdf,
-                  icon: const Icon(Icons.save_alt),
-                  label: const Text('Save'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
                 child: FilledButton.icon(
                   onPressed: (busy || empty) ? null : sharePdf,
                   icon: const Icon(Icons.share),
-                  label: const Text('Share'),
+                  label: const Text('Save / Share PDF'),
                 ),
               ),
             ],
