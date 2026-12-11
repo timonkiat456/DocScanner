@@ -14,6 +14,14 @@ Future<void> main() async {
   runApp(const ScanApp());
 }
 
+void showScanError(BuildContext context) {
+  final e = Store.lastError;
+  if (e == null || e.toLowerCase().contains('cancel')) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text('Scanner error: $e'), duration: const Duration(seconds: 15)),
+  );
+}
+
 String two(int n) => n.toString().padLeft(2, '0');
 String fmt(DateTime d) =>
     '${d.year}-${two(d.month)}-${two(d.day)} ${two(d.hour)}.${two(d.minute)}';
@@ -81,7 +89,10 @@ class Store {
 
   /// Opens the Google document scanner (auto edge detection, crop, filters,
   /// multi-page, gallery import). Returns the scanned page image paths.
+  static String? lastError;
+
   static Future<List<String>> scan() async {
+    lastError = null;
     final scanner = DocumentScanner(
       options: DocumentScannerOptions(
         documentFormat: DocumentFormat.jpeg,
@@ -96,7 +107,8 @@ class Store {
       return imgs
           .map((s) => s.startsWith('file://') ? Uri.parse(s).toFilePath() : s)
           .toList();
-    } catch (_) {
+    } catch (e) {
+      lastError = e.toString();
       return []; // cancelled or failed
     } finally {
       scanner.close();
@@ -181,7 +193,10 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> newScan() async {
     final shots = await Store.scan();
-    if (shots.isEmpty) return;
+    if (shots.isEmpty) {
+      if (mounted) showScanError(context);
+      return;
+    }
     setState(() => busy = true);
     final now = DateTime.now();
     final doc = ScanDoc(
@@ -313,7 +328,10 @@ class _DocPageState extends State<DocPage> {
 
   Future<void> addMore() async {
     final shots = await Store.scan();
-    if (shots.isEmpty) return;
+    if (shots.isEmpty) {
+      if (mounted) showScanError(context);
+      return;
+    }
     setState(() => busy = true);
     await Store.addPages(doc, shots);
     await Store.save();
